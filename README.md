@@ -4,7 +4,7 @@
 
 ## Ownership
 
-Bu projenin kaynak kodu ve fikri Xudayar'a aittir.
+Bu projenin kaynak kodu ve fikri Xudayar'a aittir. | The source code and concept for this project belong to Xudayar.
 
 ## Download and install
 
