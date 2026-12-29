@@ -2,6 +2,10 @@
 
 **WNDP (Windows NT Diagnostic Panel)** is a Windows diagnostics toolkit with a compiled WPF desktop panel and a PowerShell 7 command-line console.
 
+## Ownership
+
+Bu projenin kaynak kodu ve fikri Xudayar'a aittir.
+
 ## Download and install
 
 Run [`WNDP_Setup.exe`](WNDP_Setup.exe) and choose **GUI + CLI**, **GUI**, or **CLI**. The installer creates Desktop and Start Menu shortcuts. The standalone panel executable is also included as `WNDP.exe`.
