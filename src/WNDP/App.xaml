@@ -1,0 +1,33 @@
+<Application x:Class="Wndp.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" RequestedTheme="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Logo blue, lightened for contrast on the dark background -->
+      <Color x:Key="SystemAccentColor">#2F6FE4</Color>
+      <Color x:Key="SystemAccentColorLight1">#4A86F0</Color>
+      <Color x:Key="SystemAccentColorLight2">#6BA0FF</Color>
+      <Color x:Key="SystemAccentColorLight3">#A5C6FF</Color>
+      <Color x:Key="SystemAccentColorDark1">#1E58C4</Color>
+      <Color x:Key="SystemAccentColorDark2">#0F469F</Color>
+      <Color x:Key="SystemAccentColorDark3">#0A3478</Color>
+
+      <SolidColorBrush x:Key="WndpBackground" Color="#0A0F1C" />
+      <SolidColorBrush x:Key="WndpPane" Color="#0D1424" />
+      <SolidColorBrush x:Key="WndpCard" Color="#121A2D" />
+      <SolidColorBrush x:Key="WndpLine" Color="#223050" />
+      <SolidColorBrush x:Key="WndpAccent" Color="#5B93FF" />
+      <SolidColorBrush x:Key="WndpText" Color="#E6ECF7" />
+      <SolidColorBrush x:Key="WndpMuted" Color="#8593AE" />
+      <SolidColorBrush x:Key="WndpGood" Color="#46C58A" />
+      <SolidColorBrush x:Key="WndpWarn" Color="#E0B040" />
+      <SolidColorBrush x:Key="WndpBad" Color="#EC6A6A" />
+
+      <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#0A0F1C" />
+      <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#0D1424" />
+      <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#0D1424" />
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

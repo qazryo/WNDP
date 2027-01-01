@@ -1,0 +1,50 @@
+<Window x:Class="Wndp.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WNDP - Diagnostic Panel">
+  <Grid x:Name="Layout" Background="{StaticResource WndpBackground}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="30" />
+    </Grid.RowDefinitions>
+
+    <!-- The right margin keeps content clear of the caption buttons -->
+    <Grid x:Name="TitleBar" Background="{StaticResource WndpPane}" Padding="14,0,150,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Image Source="Assets/wndp-logo.png" Width="28" Height="28" />
+        <TextBlock Text="WNDP" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+        <TextBlock Text="Diagnostic Panel" FontSize="13" Foreground="{StaticResource WndpMuted}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <NavigationView x:Name="Navigation" Grid.Row="1" PaneDisplayMode="Auto" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
+                    OpenPaneLength="220" CompactModeThresholdWidth="0" ExpandedModeThresholdWidth="1100" IsTitleBarAutoPaddingEnabled="False">
+      <Grid Padding="18,8,18,8" RowSpacing="10">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="PageTitle" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <StackPanel x:Name="PageActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" />
+        </Grid>
+        <Grid x:Name="PageHost" Grid.Row="1" />
+      </Grid>
+    </NavigationView>
+
+    <Grid Grid.Row="2" Background="{StaticResource WndpPane}" Padding="14,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource WndpMuted}" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="RoleText" Grid.Column="1" FontSize="12" VerticalAlignment="Center" />
+    </Grid>
+  </Grid>
+</Window>
