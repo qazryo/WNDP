@@ -58,6 +58,8 @@
 1. Download `WNDP-Setup-6.1.0.exe` from [Releases](https://github.com/qazryo/wndp/releases/latest).
 2. Run it. The setup wizard is available in Turkish and English.
 
+**Portable (USB drive):** download `WNDP-Portable-6.1.0.zip`, extract it to the drive and run `WNDP-Portable\WNDP.exe`. Nothing is installed; settings and logs stay in its `Data` folder.
+
 > [!NOTE]
 > The installer is not code-signed, so Windows SmartScreen may warn about an unknown publisher. You can compare the file with `SHA256SUMS.txt` from the same release:
 > `Get-FileHash .\WNDP-Setup-6.1.0.exe`
@@ -85,7 +87,7 @@ dotnet test tests\WNDP.Tests
 
 ## Türkçe
 
-WNDP, bilgisayarınızın durumunu tek yerden gösteren bir Windows tanılama panelidir. 6. sürüm WinUI 3 ile yenilendi: koyu tema, canlı grafikler, aranabilir tablolar ve tek dosyalık kurulum. 6.1 ile Türkçe arayüz, salt okunur mod, işlem kaydı ve 30 dakikaya kadar grafik geçmişi geldi. Kurmak için [Releases](https://github.com/qazryo/wndp/releases/latest) sayfasından `WNDP-Setup-6.1.0.exe` dosyasını indirip çalıştırın. Kurulum sihirbazı ve arayüz Türkçe veya İngilizcedir.
+WNDP, bilgisayarınızın durumunu tek yerden gösteren bir Windows tanılama panelidir. 6. sürüm WinUI 3 ile yenilendi: koyu tema, canlı grafikler, aranabilir tablolar ve tek dosyalık kurulum. 6.1 ile Türkçe arayüz, salt okunur mod, işlem kaydı ve 30 dakikaya kadar grafik geçmişi geldi. Kurmak için [Releases](https://github.com/qazryo/wndp/releases/latest) sayfasından `WNDP-Setup-6.1.0.exe` dosyasını indirip çalıştırın. Kurulum sihirbazı ve arayüz Türkçe veya İngilizcedir. USB bellek için `WNDP-Portable-6.1.0.zip` dosyasını çıkarıp `WNDP.exe`'yi çalıştırın; kurulum gerekmez.
 
 ## Previous version: WNDP 5.5
 
