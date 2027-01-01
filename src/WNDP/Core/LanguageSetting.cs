@@ -5,8 +5,7 @@ namespace Wndp;
 /// <summary>Remembers the interface language; follows the Windows display language until one is chosen.</summary>
 internal static class LanguageSetting
 {
-    private static readonly string FilePath = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WNDP", "language.txt");
+    private static readonly string FilePath = System.IO.Path.Combine(WntdcNative.AppPaths.DataDirectory, "language.txt");
 
     public static string Load()
     {

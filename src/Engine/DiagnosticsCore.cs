@@ -163,6 +163,17 @@ public sealed record DiagnosticLogEntry(
     string Message);
 
 /// <summary>
+/// Where settings and logs live. A portable.txt next to the program keeps them beside it
+/// instead of in the user profile, so a USB copy leaves them off the host computer.
+/// </summary>
+public static class AppPaths
+{
+    public static string DataDirectory { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.txt"))
+        ? Path.Combine(AppContext.BaseDirectory, "Data")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WNDP");
+}
+
+/// <summary>
 /// Bounded, thread-safe structured diagnostic and administrative audit logger.
 /// Writes to an in-memory ring buffer (max 500 entries) and rotates an optional local file at 2 MB.
 /// </summary>
@@ -172,8 +183,7 @@ public static class DiagnosticLogger
     private const long MaxLogFileBytes = 2 * 1024 * 1024;
     private static readonly object _lock = new();
     private static readonly LinkedList<DiagnosticLogEntry> _entries = new();
-    private static readonly string _logDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WNDP");
+    private static readonly string _logDir = AppPaths.DataDirectory;
     private static readonly string _logPath = Path.Combine(_logDir, "wndp.log");
     private static int _errorCount;
     private static int _auditCount;

@@ -72,7 +72,7 @@ The interface follows your Windows display language (Turkish, otherwise English)
 Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ```powershell
-.\installer\build.ps1   # -> dist\WNDP-Setup-<version>.exe
+.\installer\build.ps1   # -> dist\WNDP-Setup-<version>.exe and the portable zip
 dotnet test tests\WNDP.Tests
 ```
 
