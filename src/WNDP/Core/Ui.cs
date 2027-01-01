@@ -4,6 +4,8 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 
+using WntdcNative;
+
 namespace Wndp;
 
 internal enum ButtonKind { Normal, Primary, Danger }
@@ -32,6 +34,7 @@ internal static class Ui
 
     public static Button Button(string label, Func<Task> click, string? glyph = null, ButtonKind kind = ButtonKind.Normal)
     {
+        label = L.T(label);
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         if (glyph is not null) content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13 });
         content.Children.Add(new TextBlock { Text = label, FontSize = 13 });
@@ -52,7 +55,7 @@ internal static class Ui
         if (title is not null)
         {
             var stack = new StackPanel { Spacing = 8 };
-            stack.Children.Add(Text(title, 13, Accent, bold: true));
+            stack.Children.Add(Text(L.T(title), 13, Accent, bold: true));
             stack.Children.Add(child);
             child = stack;
         }
@@ -90,13 +93,15 @@ internal sealed class KeyValueList : StackPanel
 
     public void Set(string label, string? value, Brush? brush = null)
     {
-        var text = string.IsNullOrWhiteSpace(value) ? "N/A" : value;
+        var text = L.T(string.IsNullOrWhiteSpace(value) ? "N/A" : value);
         if (!_values.TryGetValue(label, out var block))
         {
             var row = new Grid { ColumnSpacing = 10 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(126) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(Ui.Text(label, 12, Ui.Muted));
+            var name = Ui.Text(L.T(label), 12, Ui.Muted);
+            ToolTipService.SetToolTip(name, L.T(label));
+            row.Children.Add(name);
             block = Ui.Text(text, 12);
             block.FontFamily = Ui.Mono;
             block.TextWrapping = TextWrapping.Wrap;
@@ -113,9 +118,9 @@ internal sealed class KeyValueList : StackPanel
 
 internal sealed class Sparkline : Grid
 {
-    private const int Capacity = 60;
-    private readonly Queue<double> _samples = new();
     private readonly Polyline _line = new() { StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+    private double[] _values = [];
+    private double _fill;
 
     /// <summary>Fixed upper bound, or 0 to scale to the largest sample.</summary>
     public double Maximum { get; init; } = 100;
@@ -128,29 +133,30 @@ internal sealed class Sparkline : Grid
         SizeChanged += (_, _) => Redraw();
     }
 
-    public void Add(double value)
+    /// <summary>Draws the values, right-aligned over the part of the time window they cover.</summary>
+    public void Set(double[] values, double fill)
     {
-        _samples.Enqueue(value);
-        while (_samples.Count > Capacity) _samples.Dequeue();
+        _values = values;
+        _fill = Math.Clamp(fill, 0, 1);
         Redraw();
     }
 
     private void Redraw()
     {
-        if (ActualWidth <= 0 || _samples.Count == 0) return;
-        var max = Maximum > 0 ? Maximum : Math.Max(1, _samples.Max());
-        var step = ActualWidth / (Capacity - 1);
-        var x = ActualWidth - (_samples.Count - 1) * step;
+        if (ActualWidth <= 0) return;
+        var max = Maximum > 0 ? Maximum : Math.Max(1, _values.DefaultIfEmpty(0).Max());
+        var width = ActualWidth * _fill;
+        var step = _values.Length > 1 ? width / (_values.Length - 1) : 0;
+        var x = ActualWidth - width;
         var points = new PointCollection();
-        foreach (var sample in _samples)
+        foreach (var value in _values)
         {
-            points.Add(new Point(x, Height - 2 - Math.Clamp(sample / max, 0, 1) * (Height - 4)));
+            points.Add(new Point(x, Height - 2 - Math.Clamp(value / max, 0, 1) * (Height - 4)));
             x += step;
         }
         _line.Points = points;
     }
 }
-
 internal sealed partial class WrapRow : Panel
 {
     private const double Gap = 8;

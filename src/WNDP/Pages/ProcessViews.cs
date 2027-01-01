@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Controls;
 using WntdcNative;
 
 namespace Wndp;
@@ -53,7 +54,7 @@ internal static class ProcessViews
             {
                 if (r[0].IsProtected)
                 {
-                    await Host.InfoAsync("Protected process", $"'{r[0].Name}' is a protected system process and cannot be ended.");
+                    await Host.InfoAsync("Protected process", L.F("'{0}' is a protected system process and cannot be ended.", r[0].Name));
                     return;
                 }
                 await Common.TerminateAsync(r[0].Pid, r[0].Name, () => table.LoadAsync(quiet: true));
@@ -68,22 +69,40 @@ internal static class ProcessViews
 
     public static IView Applications()
     {
-        var table = new TableView<AppEntry>(() => AppDiscovery.DiscoverApps(),
-            new("Application", a => a.Name, 260),
-            new("Process", a => a.ProcessName, 170),
-            new("State", a => a.Status, 100),
+        var includeHidden = false;
+        var showHidden = new CheckBox { Content = L.T("Show hidden entries") };
+        ToolTipService.SetToolTip(showHidden, L.T("Updaters, helpers, services and system components"));
+        var table = new TableView<AppEntry>(() => AppDiscovery.DiscoverAppsDetailed(new AppDiscoveryConfig { ShowExcluded = includeHidden }),
+            new("Application", a => a.Name, 240),
+            new("Category", a => a.Category, 140, true),
+            new("Source", a => a.Source, 160, true),
+            new("Process", a => a.ProcessName, 150),
+            new("State", a => a.Status, 100, true),
+            new("Why hidden", a => a.ExclusionReason, 220, true),
             new("Path", a => a.Path))
         {
-            Search = a => $"{a.Name} {a.Path}",
-            Filters = [("All applications", _ => true), ("Running only", a => a.IsRunning), ("Stopped only", a => !a.IsRunning)],
+            Search = a => $"{a.Name} {a.Path} {a.Publisher} {L.T(a.Category)}",
+            Filters =
+            [
+                ("All entries", _ => true),
+                ("Running only", a => a.IsRunning),
+                ("Stopped only", a => !a.IsRunning),
+                ("Hidden only", a => a.IsExcluded)
+            ],
             EmptyText = "No third-party applications found."
+        };
+        showHidden.Click += async (_, _) =>
+        {
+            includeHidden = showHidden.IsChecked == true;
+            await table.LoadAsync();
         };
         Task Launch(AppEntry app)
         {
             AppDiscovery.LaunchUserLevelApp(app.Path);
-            Host.Status($"Started {app.Name} without administrator rights.");
+            Host.Status(L.F("Started {0} without administrator rights.", app.Name));
             return Task.CompletedTask;
         }
+        table.Toolbar.Children.Add(showHidden);
         table
             .Action("Launch", r => Launch(r[0]), "\uE768", ButtonKind.Primary)
             .Action("Verify signature", r => Common.VerifyAsync(r[0].Path), "\uE73E")

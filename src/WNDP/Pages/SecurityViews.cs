@@ -31,10 +31,10 @@ internal static class SecurityViews
             {
                 var p = await Task.Run(() => DiagnosticsEngine.GetSecurityPosture());
                 posture.Set("Secure Boot", p.SecureBoot, p.SecureBoot is "ON" or "ENABLED" ? Ui.Good : Ui.Warn);
-                posture.Set("Defender", $"{p.Defender}, signatures {p.DefenderSignature}");
+                posture.Set("Defender", L.F("{0}, signatures {1}", L.T(p.Defender), p.DefenderSignature));
                 posture.Set("Tamper", p.DefenderTamper, p.DefenderTamper == "ON" ? Ui.Good : Ui.Warn);
                 posture.Set("Firewall", p.Firewall);
-                posture.Set("VBS / HVCI", $"{p.Vbs}, HVCI {p.Hvci}");
+                posture.Set("VBS / HVCI", $"{L.T(p.Vbs)}, HVCI {L.T(p.Hvci)}");
                 posture.Set("TPM", p.Tpm);
             }
             catch (Exception ex) { Log.Error(ex); }
@@ -47,7 +47,7 @@ internal static class SecurityViews
 
     public static IView FileCheck()
     {
-        var path = new TextBox { PlaceholderText = "File path or process ID", Width = 460 };
+        var path = new TextBox { PlaceholderText = L.T("File path or process ID"), Width = 460 };
         var view = new TextView(null, "Choose a file to check its SHA-256 hash and digital signature.");
 
         async Task CheckAsync()
@@ -58,12 +58,12 @@ internal static class SecurityViews
                 target = DiagnosticsEngine.TryGetProcessPathFast(pid);
                 if (string.IsNullOrEmpty(target))
                 {
-                    view.Output.Text = $"Cannot read the executable path of process {pid}.";
+                    view.Output.Text = L.F("Cannot read the executable path of process {0}.", pid);
                     return;
                 }
             }
             if (target.Length == 0) return;
-            view.Output.Text = "Checking...";
+            view.Output.Text = L.T("Checking...");
             var result = await Task.Run(() => DiagnosticsEngine.VerifyBinarySignature(target));
             view.Output.Text = Common.VerifyText(result).ReplaceLineEndings("\r\n");
         }
@@ -83,12 +83,12 @@ internal static class SecurityViews
 
     public static IView Firewall()
     {
-        var inboundOnly = new CheckBox { Content = "Inbound allow rules only", IsChecked = true };
+        var inboundOnly = new CheckBox { Content = L.T("Inbound allow rules only"), IsChecked = true };
         var onlyInbound = true;
         var table = new TableView<FirewallRuleRow>(() => DiagnosticsEngine.GetFirewallRules(onlyInbound),
             new("Rule", r => r.DisplayName, 280),
-            new("Direction", r => r.Direction, 90),
-            new("Action", r => r.Action, 80),
+            new("Direction", r => r.Direction, 90, true),
+            new("Action", r => r.Action, 80, true),
             new("Profiles", r => r.Profile, 140),
             new("Protocol", r => r.Protocol, 80),
             new("Ports", r => r.LocalPorts, 100),
@@ -112,7 +112,7 @@ internal static class SecurityViews
             new("User", u => u.Name, 170),
             new("Enabled", u => u.Enabled, 80),
             new("Locked", u => u.LockedOut, 80),
-            new("Role", u => u.Privilege, 120),
+            new("Role", u => u.Privilege, 120, true),
             new("SID", u => u.Sid, 320),
             new("Comment", u => u.Comment));
         table.WithRefresh();
@@ -123,7 +123,7 @@ internal static class SecurityViews
     {
         var table = new TableView<PrivilegeRow>(() => DiagnosticsEngine.GetTokenPrivileges(),
             new("Token privilege", p => p.Name, 360),
-            new("State", p => p.State));
+            new("State", p => p.State, 0, true));
         table.WithRefresh();
         return table;
     }

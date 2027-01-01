@@ -64,7 +64,7 @@ internal sealed class BenchmarkView : IView
     public BenchmarkView()
     {
         var stack = new StackPanel { Spacing = 10 };
-        stack.Children.Add(Ui.Text("Measures floating-point CPU time and sequential memory bandwidth. Close heavy applications for comparable results.", 12, Ui.Muted));
+        stack.Children.Add(Ui.Text(L.T("Measures floating-point CPU time and sequential memory bandwidth. Close heavy applications for comparable results."), 12, Ui.Muted));
         Button? run = null;
         run = Ui.Button("Run benchmark", async () =>
         {

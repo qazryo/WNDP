@@ -12,11 +12,12 @@ internal static class ToolViews
         battery.Set("Battery", "Checking...");
         var plans = new TableView<PowerPlanRow>(() => DiagnosticsEngine.GetPowerPlans(true),
             new("Power plan", p => p.Name, 320),
-            new("State", p => p.ActiveLabel, 100),
+            new("State", p => p.ActiveLabel, 100, true),
             new("GUID", p => p.Guid));
 
         async Task Apply(Func<(bool Ok, string Message)> change)
         {
+            if (!await Host.CanChangeAsync()) return;
             var (_, message) = await Task.Run(change);
             Host.Status(message);
             await Host.InfoAsync("Power plan", message);
@@ -27,6 +28,7 @@ internal static class ToolViews
             .Action("Activate", r => Apply(() => DiagnosticsEngine.SetPowerSchemeNative(r[0].Guid, r[0].Name)), "\uE768", ButtonKind.Primary)
             .Action("Add Ultimate Performance", async _ =>
             {
+                if (!await Host.CanChangeAsync()) return;
                 if (!await Host.ConfirmAsync("Add power plan?", "Ultimate Performance will be added and activated. It uses more energy.", "Add")) return;
                 await Apply(DiagnosticsEngine.AddAndActivateUltimatePerformance);
             }, needsSelection: false)
@@ -34,7 +36,7 @@ internal static class ToolViews
                 await Task.Run(DiagnosticsEngine.GetPowerRequestsAsync)), needsSelection: false)
             .Action("Battery report", async _ =>
             {
-                var path = await Host.PickSaveAsync($"WNDP_Battery_{DateTime.Now:yyyyMMdd}", ("HTML report", ".html"));
+                var path = await Host.PickSaveAsync($"WNDP_Battery_{DateTime.Now:yyyyMMdd}", (L.T("HTML report"), ".html"));
                 if (path is null) return;
                 var (_, message) = await Task.Run(() => DiagnosticsEngine.GenerateBatteryReportAsync(path));
                 Host.Status(message);
@@ -49,9 +51,9 @@ internal static class ToolViews
                 var b = await Task.Run(DiagnosticsEngine.GetBatteryAndThermal);
                 if (b.HasBattery)
                 {
-                    battery.Set("Battery", $"{b.ChargePercent}%, {b.AcState}, {b.PowerMode}");
-                    battery.Set("Health", b.DesignCapacityMwh > 0 ? $"{b.HealthPercent:0.0}% (wear {b.WearPercent:0.0}%)" : "Not exposed");
-                    battery.Set("Capacity", b.DesignCapacityMwh > 0 ? $"{b.FullCapacityMwh:0} of {b.DesignCapacityMwh:0} mWh" : "Not exposed");
+                    battery.Set("Battery", $"{b.ChargePercent}%, {L.T(b.AcState)}, {L.T(b.PowerMode)}");
+                    battery.Set("Health", b.DesignCapacityMwh > 0 ? L.F("{0:0.0}% (wear {1:0.0}%)", b.HealthPercent, b.WearPercent) : "Not exposed");
+                    battery.Set("Capacity", b.DesignCapacityMwh > 0 ? L.F("{0:0} of {1:0} mWh", b.FullCapacityMwh, b.DesignCapacityMwh) : "Not exposed");
                     battery.Set("Voltage / rate", $"{b.VoltageV:0.00} V, {b.ChargeRateW:0.00} W");
                 }
                 else battery.Set("Battery", "No battery");
@@ -112,13 +114,13 @@ internal static class ToolViews
     {
         var table = new TableView<ToolRow>(() => DiagnosticsEngine.GetToolchainInventory(true),
             new("Tool", t => t.Name, 170),
-            new("Status", t => t.Status, 100),
-            new("Purpose", t => t.Description, 320),
+            new("Status", t => t.Status, 100, true),
+            new("Purpose", t => t.Description, 320, true),
             new("Path", t => t.Path));
         table
             .Action("Run", r =>
             {
-                if (!r[0].Found) Host.Status($"{r[0].Name} is not installed.");
+                if (!r[0].Found) Host.Status(L.F("{0} is not installed.", r[0].Name));
                 else Process.Start(new ProcessStartInfo(r[0].Path) { UseShellExecute = true });
                 return Task.CompletedTask;
             }, "\uE768", ButtonKind.Primary)

@@ -9,9 +9,9 @@ internal static class EventViews
     public static IView SystemLog()
     {
         var range = new ComboBox { MinWidth = 160 };
-        foreach (var name in new[] { "Latest 150", "Last hour", "Last 24 hours", "Last 7 days" }) range.Items.Add(name);
+        foreach (var name in new[] { "Latest 150", "Last hour", "Last 24 hours", "Last 7 days" }) range.Items.Add(L.T(name));
         range.SelectedIndex = 0;
-        var hideDcom = new CheckBox { Content = "Hide DCOM 10016", IsChecked = true };
+        var hideDcom = new CheckBox { Content = L.T("Hide DCOM 10016"), IsChecked = true };
         var hours = 0;
         var hide = true;
 
@@ -50,7 +50,7 @@ internal static class EventViews
             new("Dump time", d => d.DumpTimestamp))
         {
             EmptyText = "No crash dumps found.",
-            Summary = _ => audit is null ? "" : $"Debug info: {audit.DebugInfoType}, folder: {audit.MinidumpDir}, auto reboot: {audit.AutoReboot}"
+            Summary = _ => audit is null ? "" : L.F("Debug info: {0}, folder: {1}, auto reboot: {2}", audit.DebugInfoType, audit.MinidumpDir, L.T(audit.AutoReboot.ToString()))
         };
         table
             .Action("Analyze in WinDbg", rows =>
@@ -78,8 +78,8 @@ internal static class EventViews
     public static IView Internals()
     {
         var table = new TableView<KeyValueRow>(() => DiagnosticsEngine.GetWindowsInternals(),
-            new("Parameter", r => r.Label, 280),
-            new("Value", r => r.Value));
+            new("Parameter", r => r.Label, 280, true),
+            new("Value", r => r.Value, 0, true));
         table.WithRefresh();
         return table;
     }
@@ -88,7 +88,7 @@ internal static class EventViews
     {
         var table = new TableView<HotfixRow>(() => DiagnosticsEngine.GetHotfixes(true),
             new("Update", h => h.HotFixId, 140),
-            new("Type", h => h.Description, 200),
+            new("Type", h => h.Description, 200, true),
             new("Installed", h => h.InstalledOn, 140),
             new("Installed by", h => h.InstalledBy));
         table.WithRefresh();

@@ -4,25 +4,18 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.Storage.Pickers;
 using Windows.ApplicationModel.DataTransfer;
 
+using WntdcNative;
+
 namespace Wndp;
 
 internal static class Log
 {
-    public static string FilePath { get; } = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WNDP", "error.log");
-
     public static void Error(Exception ex)
     {
-        try
-        {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
-            File.AppendAllText(FilePath, $"{DateTime.Now:s}  {ex}{Environment.NewLine}");
-        }
-        catch (Exception) { }
-        Host.Status($"Error: {ex.Message}");
+        DiagnosticLogger.Log(LogSeverity.Error, "Interface", ex.ToString());
+        Host.Status(L.F("Error: {0}", ex.Message));
     }
 }
-
 /// <summary>Window-level services shared by every view.</summary>
 internal static class Host
 {
@@ -35,7 +28,15 @@ internal static class Host
     public static Action<string> StatusSink { get; set; } = _ => { };
     public static Action<string> Navigate { get; set; } = _ => { };
 
-    public static void Status(string text) => StatusSink(text);
+    public static void Status(string text) => StatusSink(L.T(text));
+
+    /// <summary>Explains the block and returns false while read-only mode is on.</summary>
+    public static async Task<bool> CanChangeAsync()
+    {
+        if (!SecurityPolicy.ReadOnlyMode) return true;
+        await InfoAsync("Read-only mode is on", "Turn off the Read-only switch at the top to allow actions that change this computer.");
+        return false;
+    }
 
     public static void Copy(string text, string what = "Copied to clipboard.")
     {
@@ -60,26 +61,26 @@ internal static class Host
     public static async Task<bool> ConfirmAsync(string title, string message, string confirmText) =>
         await ShowAsync(new ContentDialog
         {
-            Title = title,
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = confirmText,
-            CloseButtonText = "Cancel",
+            Title = L.T(title),
+            Content = new TextBlock { Text = L.T(message), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = L.T(confirmText),
+            CloseButtonText = L.T("Cancel"),
             DefaultButton = ContentDialogButton.Close
         }) == ContentDialogResult.Primary;
 
     public static Task InfoAsync(string title, string message) =>
         ShowAsync(new ContentDialog
         {
-            Title = title,
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
-            CloseButtonText = "Close"
+            Title = L.T(title),
+            Content = new TextBlock { Text = L.T(message), TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+            CloseButtonText = L.T("Close")
         });
 
     public static async Task DetailAsync(string title, string body)
     {
         var dialog = new ContentDialog
         {
-            Title = title,
+            Title = L.T(title),
             Content = new ScrollViewer
             {
                 MaxHeight = 460,
@@ -93,8 +94,8 @@ internal static class Host
                     Width = 760
                 }
             },
-            PrimaryButtonText = "Copy",
-            CloseButtonText = "Close"
+            PrimaryButtonText = L.T("Copy"),
+            CloseButtonText = L.T("Close")
         };
         dialog.Resources["ContentDialogMaxWidth"] = 860d;
         if (await ShowAsync(dialog) == ContentDialogResult.Primary) Copy(body);

@@ -10,8 +10,8 @@ internal static class ServiceViews
         var table = new TableView<ServiceRow>(() => DiagnosticsEngine.GetServices(true),
             new("Name", s => s.Name, 200),
             new("Display name", s => s.DisplayName, 280),
-            new("State", s => s.State, 90),
-            new("Start mode", s => s.StartMode, 100),
+            new("State", s => s.State, 90, true),
+            new("Start mode", s => s.StartMode, 100, true),
             new("PID", s => s.Pid, 70),
             new("Account", s => s.Account, 150),
             new("Path", s => s.BinaryPath))
@@ -25,13 +25,14 @@ internal static class ServiceViews
                 ("Running only", s => s.State == "Running"),
                 ("Stopped only", s => s.State == "Stopped")
             ],
-            Summary = services => $"{services.Count(s => s.State == "Running")} running"
+            Summary = services => L.F("{0} running", services.Count(s => s.State == "Running"))
         };
 
         async Task Control(ServiceRow service, string action)
         {
-            if (action != "Start" && !await Host.ConfirmAsync($"{action} service?", $"{action} '{service.DisplayName}'? Programs that depend on it may stop working.", action)) return;
-            Host.Status($"{action}: {service.Name}...");
+            if (!await Host.CanChangeAsync()) return;
+            if (action != "Start" && !await Host.ConfirmAsync($"{action} service?", L.F("{0} '{1}'? Programs that depend on it may stop working.", L.T(action), service.DisplayName), action)) return;
+            Host.Status($"{L.T(action)}: {service.Name}...");
             var (_, message) = await Task.Run(() => DiagnosticsEngine.ControlServiceNative(service.Name, action));
             Host.Status(message);
             await table.LoadAsync(quiet: true);
@@ -58,8 +59,9 @@ internal static class ServiceViews
         table
             .Action("Enable / disable", async r =>
             {
+                if (!await Host.CanChangeAsync()) return;
                 var verb = r[0].IsEnabled ? "Disable" : "Enable";
-                if (!await Host.ConfirmAsync($"{verb} startup entry?", $"{verb} '{r[0].Name}'?", verb)) return;
+                if (!await Host.ConfirmAsync($"{verb} startup entry?", $"{L.T(verb)}: '{r[0].Name}'?", verb)) return;
                 var (_, message) = await Task.Run(() => DiagnosticsEngine.ToggleStartupEntry(r[0]));
                 Host.Status(message);
                 await Host.InfoAsync("Startup entry", message);
@@ -72,11 +74,11 @@ internal static class ServiceViews
 
     public static IView Tasks()
     {
-        var includeMicrosoft = new CheckBox { Content = "Include Microsoft tasks" };
+        var includeMicrosoft = new CheckBox { Content = L.T("Include Microsoft tasks") };
         var include = false;
         var table = new TableView<ScheduledTaskRow>(() => DiagnosticsEngine.GetScheduledTasks(include),
             new("Task", t => t.Name, 230),
-            new("State", t => t.State, 90),
+            new("State", t => t.State, 90, true),
             new("Last run", t => t.LastRunTime, 140),
             new("Next run", t => t.NextRunTime, 140),
             new("Folder", t => t.Path, 220),
@@ -87,7 +89,8 @@ internal static class ServiceViews
 
         async Task Manage(ScheduledTaskRow task, string action)
         {
-            if (action == "Disable" && !await Host.ConfirmAsync("Disable task?", $"'{task.Name}' will no longer run on schedule.", "Disable")) return;
+            if (!await Host.CanChangeAsync()) return;
+            if (action == "Disable" && !await Host.ConfirmAsync("Disable task?", L.F("'{0}' will no longer run on schedule.", task.Name), "Disable")) return;
             var (_, message) = await Task.Run(() => DiagnosticsEngine.ManageScheduledTask(task.Path, action));
             Host.Status(message);
             await table.LoadAsync(quiet: true);
@@ -123,11 +126,11 @@ internal static class ServiceViews
             new("Driver / device", d => d.Name, 280),
             new("Provider / display name", d => d.Provider, 220),
             new("Version / start mode", d => d.Version, 150),
-            new("Signature / state", d => d.Signed, 130),
+            new("Signature / state", d => d.Signed, 130, true),
             new("INF / path", d => d.Path));
 
         var view = new ComboBox { MinWidth = 220 };
-        foreach (var name in new[] { "Installed PnP drivers", "Unsigned drivers", "Devices with faults", "Running kernel drivers" }) view.Items.Add(name);
+        foreach (var name in new[] { "Installed PnP drivers", "Unsigned drivers", "Devices with faults", "Running kernel drivers" }) view.Items.Add(L.T(name));
         view.SelectedIndex = 0;
         view.SelectionChanged += async (_, _) =>
         {

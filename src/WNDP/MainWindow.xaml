@@ -15,7 +15,7 @@
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Image Source="Assets/wndp-logo.png" Width="28" Height="28" />
         <TextBlock Text="WNDP" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
-        <TextBlock Text="Diagnostic Panel" FontSize="13" Foreground="{StaticResource WndpMuted}" VerticalAlignment="Center" />
+        <TextBlock x:Name="SubtitleText" FontSize="13" Foreground="{StaticResource WndpMuted}" VerticalAlignment="Center" />
       </StackPanel>
     </Grid>
 
@@ -42,9 +42,11 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource WndpMuted}" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="StatusText" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource WndpMuted}" TextTrimming="CharacterEllipsis" />
       <TextBlock x:Name="RoleText" Grid.Column="1" FontSize="12" VerticalAlignment="Center" />
+      <HyperlinkButton x:Name="LanguageButton" Grid.Column="2" FontSize="12" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center" Click="SwitchLanguage" />
     </Grid>
   </Grid>
 </Window>

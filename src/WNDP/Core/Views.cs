@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
+using WntdcNative;
+
 namespace Wndp;
 
 internal interface IView
@@ -61,7 +63,7 @@ internal sealed class SectionView : IView
     public SectionView(params (string Name, Func<IView> Create)[] tabs)
     {
         _tabs = tabs.ToList();
-        foreach (var (name, _) in _tabs) _bar.Items.Add(new SelectorBarItem { Text = name });
+        foreach (var (name, _) in _tabs) _bar.Items.Add(new SelectorBarItem { Text = L.T(name) });
         _bar.SelectionChanged += (_, _) => Show(_bar.Items.IndexOf(_bar.SelectedItem));
         Root = Ui.Rows((_bar, 0), (_host, 1));
         _bar.SelectedItem = _bar.Items[0];
@@ -144,7 +146,7 @@ internal sealed class TextView : IView
     public TextView(Func<Task<string>>? load, string placeholder)
     {
         _load = load;
-        Output.Text = placeholder;
+        Output.Text = L.T(placeholder);
         ScrollViewer.SetVerticalScrollBarVisibility(Output, ScrollBarVisibility.Auto);
         if (load is not null) Toolbar.Children.Add(Ui.Button("Refresh", LoadAsync, "\uE72C"));
         Root = Ui.Rows((Toolbar, 0), (Output, 1));
@@ -154,7 +156,7 @@ internal sealed class TextView : IView
     {
         if (_load is null) return;
         _loaded = true;
-        Output.Text = "Loading...";
+        Output.Text = L.T("Loading...");
         try { Output.Text = await Task.Run(_load); }
         catch (Exception ex)
         {

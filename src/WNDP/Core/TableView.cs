@@ -6,16 +6,18 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Markup;
 
+using WntdcNative;
+
 namespace Wndp;
 
-internal sealed record Col<T>(string Header, Func<T, object?> Value, double Width = 0)
+internal sealed record Col<T>(string Header, Func<T, object?> Value, double Width = 0, bool Translate = false)
 {
     public string Text(T row) => Value(row) switch
     {
         null => "",
-        bool b => b ? "Yes" : "No",
+        bool b => L.T(b ? "Yes" : "No"),
         double d => d.ToString("0.##", CultureInfo.CurrentCulture),
-        var v => v.ToString() ?? ""
+        var v => Translate ? L.T(v.ToString() ?? "") : v.ToString() ?? ""
     };
 }
 
@@ -28,12 +30,12 @@ internal sealed class TableView<T> : IView where T : class
     private readonly ObservableCollection<object> _visible = new();
     private readonly ListView _list = new() { SelectionMode = ListViewSelectionMode.Single };
     private readonly Grid _header = new() { ColumnSpacing = 8, Padding = new Thickness(10, 0, 10, 0) };
-    private readonly TextBox _search = new() { PlaceholderText = "Search (Ctrl+F)", Width = 260 };
+    private readonly TextBox _search = new() { PlaceholderText = L.T("Search (Ctrl+F)"), Width = 260 };
     private readonly ComboBox _filter = new() { MinWidth = 170, Visibility = Visibility.Collapsed };
     private readonly ProgressRing _ring = new() { IsActive = false, Width = 36, Height = 36 };
     private readonly TextBlock _empty = Ui.Text("", 13, Ui.Muted);
     private readonly TextBlock _count = Ui.Text("", 12, Ui.Muted);
-    private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = true, Title = "Could not load data" };
+    private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = true, Title = L.T("Could not load data") };
     private readonly List<(string Label, Func<IReadOnlyList<T>, Task> Run)> _menu = new();
 
     private List<T> _all = new();
@@ -73,7 +75,7 @@ internal sealed class TableView<T> : IView where T : class
         init
         {
             _filters = value;
-            foreach (var (label, _) in value) _filter.Items.Add(label);
+            foreach (var (label, _) in value) _filter.Items.Add(L.T(label));
             _filter.SelectedIndex = 0;
             _filter.Visibility = Visibility.Visible;
         }
@@ -95,13 +97,13 @@ internal sealed class TableView<T> : IView where T : class
             var index = i;
             var button = new HyperlinkButton
             {
-                Content = Ui.Text(columns[i].Header, 12, Ui.Muted, bold: true),
+                Content = Ui.Text(L.T(columns[i].Header), 12, Ui.Muted, bold: true),
                 Padding = new Thickness(0, 6, 0, 6),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left
             };
             button.Click += (_, _) => SortBy(index);
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, columns[i].Header);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, L.T(columns[i].Header));
             Grid.SetColumn(button, i);
             _header.Children.Add(button);
         }
@@ -161,7 +163,7 @@ internal sealed class TableView<T> : IView where T : class
         _error.IsOpen = false;
         ((FrameworkElement)Root).Loaded += (_, _) =>
         {
-            if (!_loaded) _empty.Text = EmptyText;
+            if (!_loaded) _empty.Text = L.T(EmptyText);
         };
     }
 
@@ -203,7 +205,7 @@ internal sealed class TableView<T> : IView where T : class
             var rows = Selected;
             if (needsSelection && rows.Count == 0)
             {
-                Host.Status($"Select a row first to use \"{label}\".");
+                Host.Status(L.F("Select a row first to use \"{0}\".", L.T(label)));
                 return;
             }
             await run(rows);
@@ -230,7 +232,7 @@ internal sealed class TableView<T> : IView where T : class
         if (!quiet)
         {
             _ring.IsActive = true;
-            _empty.Text = _all.Count == 0 ? "\n\n\nLoading..." : "";
+            _empty.Text = _all.Count == 0 ? "\n\n\n" + L.T("Loading...") : "";
         }
         try
         {
@@ -260,7 +262,7 @@ internal sealed class TableView<T> : IView where T : class
         for (var i = 0; i < _columns.Length; i++)
         {
             var arrow = i != column ? "" : _sortDescending ? "  \u25BC" : "  \u25B2";
-            ((TextBlock)((HyperlinkButton)_header.Children[i]).Content).Text = _columns[i].Header + arrow;
+            ((TextBlock)((HyperlinkButton)_header.Children[i]).Content).Text = L.T(_columns[i].Header) + arrow;
         }
         Apply();
     }
@@ -304,8 +306,8 @@ internal sealed class TableView<T> : IView where T : class
         }
         _updating = false;
 
-        _empty.Text = next.Count > 0 ? "" : _all.Count == 0 ? EmptyText : "No rows match the search or filter.";
-        var count = next.Count == _all.Count ? $"{_all.Count} rows" : $"{next.Count} of {_all.Count} rows";
+        _empty.Text = next.Count > 0 ? "" : L.T(_all.Count == 0 ? EmptyText : "No rows match the search or filter.");
+        var count = next.Count == _all.Count ? L.F("{0} rows", _all.Count) : L.F("{0} of {1} rows", next.Count, _all.Count);
         _count.Text = Summary is null ? count : $"{count}  \u00B7  {Summary(_all)}";
     }
 
@@ -322,7 +324,7 @@ internal sealed class TableView<T> : IView where T : class
         var flyout = new MenuFlyout();
         foreach (var (label, run) in _menu)
         {
-            var item = new MenuFlyoutItem { Text = label };
+            var item = new MenuFlyoutItem { Text = L.T(label) };
             item.Click += async (_, _) =>
             {
                 try { await run(_list.SelectionMode == ListViewSelectionMode.Single ? [row] : Selected); }
@@ -330,15 +332,15 @@ internal sealed class TableView<T> : IView where T : class
             };
             flyout.Items.Add(item);
         }
-        var copy = new MenuFlyoutItem { Text = "Copy row" };
-        copy.Click += (_, _) => Host.Copy(string.Join(Environment.NewLine, _columns.Select(c => $"{c.Header}: {c.Text(row)}")), "Row copied.");
+        var copy = new MenuFlyoutItem { Text = L.T("Copy row") };
+        copy.Click += (_, _) => Host.Copy(string.Join(Environment.NewLine, _columns.Select(c => $"{L.T(c.Header)}: {c.Text(row)}")), "Row copied.");
         flyout.Items.Add(copy);
         flyout.ShowAt(_list, new FlyoutShowOptions { Position = e.GetPosition(_list) });
     }
 
     private async Task ExportAsync()
     {
-        var path = await Host.PickSaveAsync($"WNDP_{DateTime.Now:yyyyMMdd_HHmmss}", ("CSV file", ".csv"));
+        var path = await Host.PickSaveAsync($"WNDP_{DateTime.Now:yyyyMMdd_HHmmss}", (L.T("CSV file"), ".csv"));
         if (path is null) return;
 
         // A leading = + - @ would be run as a formula by spreadsheet apps.
@@ -349,10 +351,10 @@ internal sealed class TableView<T> : IView where T : class
         }
 
         var csv = new StringBuilder();
-        csv.AppendLine(string.Join(',', _columns.Select(c => Escape(c.Header))));
+        csv.AppendLine(string.Join(',', _columns.Select(c => Escape(L.T(c.Header)))));
         foreach (var row in _visible.Cast<T>()) csv.AppendLine(string.Join(',', _columns.Select(c => Escape(c.Text(row)))));
         await File.WriteAllTextAsync(path, csv.ToString(), new UTF8Encoding(true));
-        Host.Status($"Exported {_visible.Count} rows to {path}");
+        Host.Status(L.F("Exported {0} rows to {1}", _visible.Count, path));
     }
 
     public void Activate()

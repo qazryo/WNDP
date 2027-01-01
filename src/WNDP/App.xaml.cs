@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 
+using WntdcNative;
+
 namespace Wndp;
 
 public partial class App : Application
@@ -8,6 +10,7 @@ public partial class App : Application
 
     public App()
     {
+        L.Language = LanguageSetting.Load();
         InitializeComponent();
         UnhandledException += (_, e) =>
         {

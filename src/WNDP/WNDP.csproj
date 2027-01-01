@@ -15,7 +15,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>WNDP</AssemblyName>
     <RootNamespace>Wndp</RootNamespace>
-    <Version>6.0.0</Version>
+    <Version>6.1.0</Version>
     <Product>WNDP - Diagnostic Panel</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\wndp.ico</ApplicationIcon>
@@ -35,8 +35,5 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="System.Diagnostics.EventLog" Version="11.0.1" />
     <PackageReference Include="System.Management" Version="11.0.1" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="Assets\wndp.ico;Assets\wndp-logo.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

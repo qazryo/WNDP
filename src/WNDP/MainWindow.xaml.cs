@@ -12,6 +12,7 @@ namespace Wndp;
 public sealed partial class MainWindow : Window
 {
     private readonly DiagnosticsEngine _engine = new();
+    private readonly Telemetry _telemetry;
     private readonly Dictionary<string, (string Title, Func<IView> Create)> _sections;
     private readonly Dictionary<string, IView> _views = new();
     private readonly Dictionary<string, NavigationViewItem> _items = new();
@@ -32,6 +33,11 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.ButtonForegroundColor = Microsoft.UI.Colors.White;
         ResizeToScreen();
 
+        _telemetry = new Telemetry(_engine);
+        SubtitleText.Text = L.T("Diagnostic Panel");
+        StatusText.Text = L.T("Ready");
+        LanguageButton.Content = L.Turkish ? "English" : "Türkçe";
+
         Host.WindowId = AppWindow.Id;
         Host.StatusSink = text => DispatcherQueue.TryEnqueue(() => StatusText.Text = $"{DateTime.Now:HH:mm:ss}   {text}");
         Host.Navigate = Select;
@@ -39,9 +45,10 @@ public sealed partial class MainWindow : Window
 
         _sections = new()
         {
-            ["Dashboard"] = ("System overview", () => new DashboardView(_engine)),
+            ["Dashboard"] = ("System overview", () => new DashboardView(_engine, _telemetry)),
             ["Processes"] = ("Processes", () => ProcessViews.Processes(_engine)),
             ["Applications"] = ("Installed applications", ProcessViews.Applications),
+            ["Log"] = ("Activity log", LogViews.Activity),
             ["Performance"] = ("Performance", () => new SectionView(
                 ("Memory", () => new MemoryView()),
                 ("Processors", PerformanceViews.Cores),
@@ -93,10 +100,10 @@ public sealed partial class MainWindow : Window
         {
             ("Dashboard", "Overview", "\uE80F"), ("Processes", "Processes", "\uE9D9"), ("Applications", "Applications", "\uE71D"),
             ("Performance", "Performance", "\uE9F5"), ("Network", "Network", "\uE968"), ("Security", "Security", "\uEA18"),
-            ("Storage", "Storage", "\uEDA2"), ("Services", "Services", "\uE90F"), ("Events", "Events", "\uE7BA"), ("Tools", "Power and tools", "\uE945")
+            ("Storage", "Storage", "\uEDA2"), ("Services", "Services", "\uE90F"), ("Events", "Events", "\uE7BA"), ("Tools", "Power and tools", "\uE945"), ("Log", "Activity log", "\uE81C")
         })
         {
-            var item = new NavigationViewItem { Content = label, Tag = key, Icon = new FontIcon { Glyph = glyph } };
+            var item = new NavigationViewItem { Content = L.T(label), Tag = key, Icon = new FontIcon { Glyph = glyph } };
             _items[key] = item;
             Navigation.MenuItems.Add(item);
         }
@@ -107,7 +114,7 @@ public sealed partial class MainWindow : Window
 
         BuildActions();
         var elevated = DiagnosticsEngine.IsElevated();
-        RoleText.Text = elevated ? "Administrator" : "Standard user: some actions are blocked";
+        RoleText.Text = L.T(elevated ? "Administrator" : "Standard user: some actions are blocked");
         RoleText.Foreground = elevated ? Ui.Good : Ui.Warn;
 
         AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () => _current?.Reload());
@@ -118,6 +125,7 @@ public sealed partial class MainWindow : Window
             var minimized = AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
             if (minimized == _minimized) return;
             _minimized = minimized;
+            _telemetry.Paused = minimized;
             if (minimized) _current?.Deactivate();
             else _current?.Activate();
         };
@@ -125,10 +133,28 @@ public sealed partial class MainWindow : Window
         {
             Host.Closing = true;
             _current?.Deactivate();
+            _telemetry.Stop();
             if (_engine.WprTraceOwnedByConsole) Task.Run(_engine.StopWprTraceAsync).Wait(TimeSpan.FromSeconds(6));
         };
 
+        _telemetry.Start();
         Select("Dashboard");
+    }
+
+    private void SwitchLanguage(object sender, RoutedEventArgs e)
+    {
+        if (_engine.WprTraceOwnedByConsole)
+        {
+            Host.Status("Stop the performance recording before changing the language.");
+            return;
+        }
+        try
+        {
+            LanguageSetting.Save(L.Turkish ? "en" : "tr");
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false });
+            Close();
+        }
+        catch (Exception ex) { Log.Error(ex); }
     }
 
     private void ResizeToScreen()
@@ -154,7 +180,7 @@ public sealed partial class MainWindow : Window
             if (!_views.TryGetValue(key, out var view)) _views[key] = view = _sections[key].Create();
             _current?.Deactivate();
             _current = view;
-            PageTitle.Text = _sections[key].Title;
+            PageTitle.Text = L.T(_sections[key].Title);
             PageHost.Children.Clear();
             PageHost.Children.Add(view.Root);
             view.Activate();
@@ -164,6 +190,23 @@ public sealed partial class MainWindow : Window
 
     private void BuildActions()
     {
+        var readOnly = new ToggleSwitch
+        {
+            IsOn = SecurityPolicy.ReadOnlyMode,
+            OnContent = L.T("Read-only"),
+            OffContent = L.T("Changes allowed"),
+            MinWidth = 0,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        ToolTipService.SetToolTip(readOnly, L.T("While on, WNDP only reads. Actions that change this computer are blocked."));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(readOnly, L.T("Read-only"));
+        readOnly.Toggled += (_, _) =>
+        {
+            SecurityPolicy.ReadOnlyMode = readOnly.IsOn;
+            Host.Status(readOnly.IsOn ? "Read-only mode on." : "Changes allowed. Each action still asks first.");
+        };
+        PageActions.Children.Add(readOnly);
+
         if (!DiagnosticsEngine.IsElevated())
         {
             PageActions.Children.Add(Ui.Button("Run as administrator", () =>
@@ -184,6 +227,7 @@ public sealed partial class MainWindow : Window
         PageActions.Children.Add(Ui.Button("Refresh", () =>
         {
             DiagnosticsEngine.InvalidateDynamicCaches();
+            _telemetry.Refresh();
             _current?.Reload();
             return Task.CompletedTask;
         }, "\uE72C", ButtonKind.Primary));
@@ -192,7 +236,7 @@ public sealed partial class MainWindow : Window
     private async Task ExportReportAsync()
     {
         var path = await Host.PickSaveAsync($"WNDP_Report_{Environment.MachineName}_{DateTime.Now:yyyyMMdd_HHmm}",
-            ("JSON report", ".json"), ("Text report", ".txt"));
+            (L.T("JSON report"), ".json"), (L.T("Text report"), ".txt"));
         if (path is null) return;
         Host.Status("Building report...");
         await Task.Run(() =>
@@ -203,7 +247,7 @@ public sealed partial class MainWindow : Window
             var asText = Path.GetExtension(path).Equals(".txt", StringComparison.OrdinalIgnoreCase);
             File.WriteAllText(path, DiagnosticsEngine.BuildFullAuditReport(asText, apps, cpu, ram));
         });
-        Host.Status($"Report saved: {path}");
+        Host.Status(L.F("Report saved: {0}", path));
         await Host.InfoAsync("Report saved", path);
     }
 
